@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Guess the Distance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--stage: #17090f;
+--curtain: #7a1e34;
+--curtain-dark: #430f1c;
+--gold: #e8b04b;
+--gold-bright: #ffd873;
+--spotlight: rgba(255,216,163,0.14);
+--miss: #e2543d;
+--close: #ffd873;
+--hit: #3fae6a;
+--white: #f7ede1;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+background:
+radial-gradient(circle at 50% 0%, var(--spotlight) 0%, transparent 55%),
+var(--stage);
+color:var(--white);
+font-family:'IBM Plex Mono', monospace;
+min-height:100vh;
+display:flex;
+flex-direction:column;
+align-items:center;
+padding: 0 14px 56px;
+-webkit-font-smoothing:antialiased;
+}
+.curtain-top{
+width:100%; max-width:440px;
+height:38px;
+background: repeating-linear-gradient(90deg, var(--curtain) 0 18px, var(--curtain-dark) 18px 36px);
+border-bottom: 3px solid var(--gold);
+border-radius: 0 0 40px 40px / 0 0 14px 14px;
+}
+.wrap{ width:100%; max-width:440px; margin-top:18px; }
+.eyebrow{
+font-size:10px;
+letter-spacing:0.22em;
+text-transform:uppercase;
+color: rgba(247,237,225,0.45);
+text-align:center;
+margin-bottom:6px;
+}
+h1{
+font-family:'Anton', sans-serif;
+font-weight:400;
+font-size:34px;
+letter-spacing:0.02em;
+text-align:center;
+margin:0 0 6px;
+color: var(--gold-bright);
+text-shadow: 0 0 14px rgba(255,216,163,0.35);
+}
+.prompt{
+font-size:12px;
+line-height:1.6;
+color: rgba(247,237,225,0.6);
+text-align:center;
+margin-bottom:16px;
+}
+.stats{
+display:flex;
+justify-content:center;
+gap:18px;
+font-size:10.5px;
+letter-spacing:0.06em;
+text-transform:uppercase;
+color: rgba(247,237,225,0.5);
+margin-bottom:18px;
+flex-wrap:wrap;
+}
+.stats b{ color: var(--gold-bright); font-weight:600; }
+.stage-card{
+background: linear-gradient(180deg, rgba(255,216,163,0.06), transparent);
+border: 1.5px solid rgba(232,176,75,0.35);
+border-radius: 10px;
+padding: 22px 18px;
+text-align:center;
+}
+.matchup{
+font-family:'Anton', sans-serif;
+font-size:20px;
+line-height:1.35;
+color: var(--white);
+margin-bottom:4px;
+}
+.matchup .vs{
+color: var(--gold);
+font-size:13px;
+font-family:'IBM Plex Mono', monospace;
+letter-spacing:0.1em;
+}
+.subtext{
+font-size:10.5px;
+color: rgba(247,237,225,0.45);
+margin-bottom:18px;
+}
+.guess-row{
+display:flex;
+align-items:center;
+justify-content:center;
+gap:10px;
+margin-bottom:16px;
+}
+.guess-input{
+width:110px;
+background: var(--stage);
+border: 2px solid var(--gold);
+color: var(--gold-bright);
+font-family:'Anton', sans-serif;
+font-size:26px;
+text-align:center;
+padding: 8px 6px;
+border-radius: 6px;
+}
+.guess-input:focus{ outline:none; box-shadow: 0 0 0 3px rgba(232,176,75,0.3); }
+.unit{
+font-size:12px;
+color: rgba(247,237,225,0.55);
+text-transform:uppercase;
+letter-spacing:0.06em;
+}
+.reveal-btn, .next-btn, .replay-btn{
+border:none;
+font-family:'Anton', sans-serif;
+font-size:16px;
+letter-spacing:0.03em;
+padding: 13px 28px;
+border-radius: 999px;
+cursor:pointer;
+background: var(--gold);
+color: var(--stage);
+}
+.reveal-btn:disabled{ opacity:0.35; cursor:default; }
+.result{
+display:none;
+margin-top:18px;
+padding-top:16px;
+border-top: 1.5px dashed rgba(232,176,75,0.3);
+}
+.result.open{ display:block; }
+.result-row{
+font-size:13px;
+margin-bottom:6px;
+color: rgba(247,237,225,0.85);
+}
+.result-row b{ color: var(--gold-bright); }
+.verdict{
+font-family:'Anton', sans-serif;
+font-size:19px;
+margin-top:10px;
+letter-spacing:0.02em;
+}
+.verdict.hit{ color: var(--hit); }
+.verdict.close{ color: var(--close); }
+.verdict.miss{ color: var(--miss); }
+.btn-row{
+display:flex;
+justify-content:center;
+gap:12px;
+margin-top:18px;
+}
+.final-panel{
+display:none;
+text-align:center;
+margin-top:22px;
+}
+.final-panel.open{ display:block; }
+.final-title{
+font-family:'Anton', sans-serif;
+font-size:24px;
+color: var(--gold-bright);
+}
+.final-avg{
+font-size:13px;
+color: rgba(247,237,225,0.7);
+margin-top:6px;
+margin-bottom:4px;
+}
+.final-best{
+font-size:11.5px;
+color: rgba(247,237,225,0.55);
+margin-bottom:14px;
+}
+.round-log{
+font-size:10.5px;
+line-height:1.9;
+color: rgba(247,237,225,0.5);
+text-align:left;
+margin-bottom:10px;
+}
+.source-toggle{
+display:block;
+margin: 26px auto 0;
+background:none;
+border: 1px solid rgba(247,237,225,0.25);
+color: rgba(247,237,225,0.5);
+font-family:'IBM Plex Mono', monospace;
+font-size:10px;
+letter-spacing:0.06em;
+text-transform:uppercase;
+padding: 8px 14px;
+border-radius: 5px;
+cursor:pointer;
+}
+.source-list{
+font-size:10px;
+color: rgba(247,237,225,0.4);
+text-align:left;
+margin-top: 12px;
+line-height:1.8;
+display:none;
+}
+.source-list.open{ display:block; }
+.hidden{ display:none; }
+</style>
+</head>
+<body>
+<div class="curtain-top"></div>
+<div class="wrap">
+<div class="eyebrow">Garden State Grid · Guess → Reveal</div>
+<h1>Guess the Distance</h1>
+<div class="prompt">Five pairs. Five guesses. How good is your Jersey mental map?</div>
+<div class="stats">
+<span>ROUND: <b id="roundNum">1</b>/5</span>
+<span>AVG MISS: <b id="avgMiss">—</b></span>
+<span>CLOSEST: <b id="closestMiss">—</b></span>
+</div>
+<div class="stage-card" id="stageCard">
+<div class="subtext" id="roundLabel">As the crow flies</div>
+<div class="matchup" id="matchup">Town A <span class="vs">↔</span> Town B</div>
+<div class="guess-row">
+<input type="number" min="0" max="200" class="guess-input" id="guessInput" placeholder="0" />
+<span class="unit">miles</span>
+</div>
+<button class="reveal-btn" id="revealBtn">Reveal</button>
+<div class="result" id="result">
+<div class="result-row">Your guess: <b id="guessOut">—</b> mi</div>
+<div class="result-row">Actual (straight-line): <b id="actualOut">—</b> mi</div>
+<div class="result-row">Off by: <b id="diffOut">—</b> mi</div>
+<div class="verdict" id="verdict"></div>
+<div class="btn-row">
+<button class="next-btn" id="nextBtn">Next Round →</button>
+</div>
+</div>
+</div>
+<div class="final-panel" id="finalPanel">
+<div class="final-title">Final Score</div>
+<div class="final-avg" id="finalAvg"></div>
+<div class="final-best" id="finalBest"></div>
+<div class="round-log" id="roundLog"></div>
+<button class="replay-btn" id="replayBtn">Play Again</button>
+</div>
+<button class="source-toggle" id="sourceToggle">Source · distance data</button>
+<div class="source-list" id="sourceList">
+Distances are straight-line ("as the crow flies") great-circle distances calculated live from each town's coordinates — not driving distance, and not hand-typed. Each round is drawn from a curated pool of town pairs chosen for a specific reason (see below), then randomized within that pool each playthrough.<br><br>
+Newark ↔ Trenton — state's biggest city vs. the capital<br>
+Trenton ↔ Princeton — commonly assumed farther apart than they are<br>
+Rahway ↔ Red Bank — both "Central Jersey," rarely this far apart<br>
+Atlantic City ↔ Camden — both read as "South Jersey," not neighbors<br>
+Newark ↔ Morristown — different reputations, closer than expected<br>
+Cape May ↔ Montclair — near-opposite ends of the state<br>
+Atlantic City ↔ Morristown — a genuine corner-to-corner extreme<br>
+Hoboken ↔ Newark — often treated as different worlds, very close<br>
+Toms River ↔ Cherry Hill — Central vs. South Jersey, often muddled<br>
+New Brunswick ↔ Princeton — two college towns, frequently conflated
+</div>
+</div>
+<script>
+// ---- DATASET: town coordinates + a curated, editorially-reasoned pair pool ----
+const TOWNS = {
+'Newark': { lat: 40.7357, lon: -74.1724 },
+'Trenton': { lat: 40.2206, lon: -74.7597 },
+'Camden': { lat: 39.9259, lon: -75.1196 },
+'Atlantic City': { lat: 39.3643, lon: -74.4229 },
+'Cape May': { lat: 38.9351, lon: -74.9060 },
+'Hoboken': { lat: 40.7440, lon: -74.0324 },
+'Princeton': { lat: 40.3573, lon: -74.6672 },
+'New Brunswick': { lat: 40.4862, lon: -74.4518 },
+'Morristown': { lat: 40.7968, lon: -74.4815 },
+'Toms River': { lat: 39.9537, lon: -74.1979 },
+'Cherry Hill': { lat: 39.9348, lon: -75.0307 },
+'Montclair': { lat: 40.8259, lon: -74.2090 },
+'Rahway': { lat: 40.6081, lon: -74.2776 },
+'Red Bank': { lat: 40.3473, lon: -74.0648 }
+};
+
+// Each pair chosen for a reason — perceptual trap, surprise, or extreme —
+// not randomly generated. See source panel for the editorial note per pair.
+const PAIR_POOL = [
+['Newark', 'Trenton'],
+['Trenton', 'Princeton'],
+['Rahway', 'Red Bank'],
+['Atlantic City', 'Camden'],
+['Newark', 'Morristown'],
+['Cape May', 'Montclair'],
+['Atlantic City', 'Morristown'],
+['Hoboken', 'Newark'],
+['Toms River', 'Cherry Hill'],
+['New Brunswick', 'Princeton']
+];
+const ROUNDS = 5;
+// -----------------------------------------------------------------------------------
+
+function haversineMiles(a, b){
+const R = 3958.8;
+const toRad = d => d * Math.PI / 180;
+const dLat = toRad(b.lat - a.lat);
+const dLon = toRad(b.lon - a.lon);
+const lat1 = toRad(a.lat), lat2 = toRad(b.lat);
+const h = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+return R * 2 * Math.asin(Math.sqrt(h));
+}
+
+function shuffle(arr){
+const a = arr.slice();
+for(let i=a.length-1;i>0;i--){
+const j = Math.floor(Math.random()*(i+1));
+[a[i],a[j]] = [a[j],a[i]];
+}
+return a;
+}
+
+let pairs = [];
+let round = 0;
+let log = [];
+let revealed = false;
+
+function init(){
+pairs = shuffle(PAIR_POOL).slice(0, ROUNDS);
+round = 0;
+log = [];
+document.getElementById('finalPanel').classList.remove('open');
+document.getElementById('stageCard').classList.remove('hidden');
+startRound();
+}
+
+function startRound(){
+revealed = false;
+const [aName, bName] = pairs[round];
+document.getElementById('roundNum').textContent = round+1;
+document.getElementById('matchup').innerHTML = aName + ' <span class="vs">↔</span> ' + bName;
+document.getElementById('guessInput').value = '';
+document.getElementById('guessInput').disabled = false;
+document.getElementById('result').classList.remove('open');
+document.getElementById('revealBtn').classList.remove('hidden');
+document.getElementById('revealBtn').disabled = false;
+updateStats();
+}
+
+function updateStats(){
+if(log.length === 0){
+document.getElementById('avgMiss').textContent = '—';
+document.getElementById('closestMiss').textContent = '—';
+return;
+}
+const avg = log.reduce((s,r)=>s+r.diff,0) / log.length;
+const best = Math.min(...log.map(r=>r.diff));
+document.getElementById('avgMiss').textContent = avg.toFixed(1);
+document.getElementById('closestMiss').textContent = best.toFixed(1) + ' mi';
+}
+
+document.getElementById('revealBtn').addEventListener('click', () => {
+if(revealed) return;
+const guessVal = parseFloat(document.getElementById('guessInput').value);
+const guess = isNaN(guessVal) ? 0 : guessVal;
+const [aName, bName] = pairs[round];
+const actual = haversineMiles(TOWNS[aName], TOWNS[bName]);
+const diff = Math.abs(guess - actual);
+revealed = true;
+log.push({ a: aName, b: bName, guess, actual, diff });
+
+document.getElementById('guessOut').textContent = guess.toFixed(1);
+document.getElementById('actualOut').textContent = actual.toFixed(1);
+document.getElementById('diffOut').textContent = diff.toFixed(1);
+
+const verdictEl = document.getElementById('verdict');
+if(diff <= 3){
+verdictEl.textContent = 'Dead on.';
+verdictEl.className = 'verdict hit';
+} else if(diff <= 10){
+verdictEl.textContent = 'Close.';
+verdictEl.className = 'verdict close';
+} else {
+verdictEl.textContent = 'Off the map.';
+verdictEl.className = 'verdict miss';
+}
+
+document.getElementById('result').classList.add('open');
+document.getElementById('revealBtn').classList.add('hidden');
+document.getElementById('guessInput').disabled = true;
+updateStats();
+
+const nextBtn = document.getElementById('nextBtn');
+nextBtn.textContent = (round === ROUNDS - 1) ? 'See Final Score →' : 'Next Round →';
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+round++;
+if(round >= ROUNDS){
+finish();
+} else {
+startRound();
+}
+});
+
+function finish(){
+document.getElementById('stageCard').classList.add('hidden');
+const avg = log.reduce((s,r)=>s+r.diff,0) / log.length;
+const best = log.reduce((min,r)=> r.diff < min.diff ? r : min, log[0]);
+document.getElementById('finalAvg').textContent = 'Average miss: ' + avg.toFixed(1) + ' miles over ' + ROUNDS + ' rounds';
+document.getElementById('finalBest').textContent = 'Closest guess: ' + best.diff.toFixed(1) + ' mi, on ' + best.a + ' ↔ ' + best.b;
+let html = '';
+log.forEach((r,i) => {
+html += (i+1) + '. ' + r.a + ' ↔ ' + r.b + ' — guessed ' + r.guess.toFixed(0) + ', actual ' + r.actual.toFixed(1) + ' (off by ' + r.diff.toFixed(1) + ')<br>';
+});
+document.getElementById('roundLog').innerHTML = html;
+document.getElementById('finalPanel').classList.add('open');
+}
+
+document.getElementById('replayBtn').addEventListener('click', init);
+
+document.getElementById('sourceToggle').addEventListener('click', () => {
+document.getElementById('sourceList').classList.toggle('open');
+});
+
+init();
+</script>
+</body>
+</html>
