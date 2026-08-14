@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>County Seat Match — Field Identification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f1ecdf;
+    --paper-dim: #e7e0cd;
+    --ink: #1c2b3a;
+    --ink-soft: #445267;
+    --seal-gold: #a9812f;
+    --civic-green: #33533f;
+    --clerk-red: #8a3324;
+    --line: rgba(28,43,58,0.18);
+    --shadow-line: rgba(28,43,58,0.35);
+    --prism-1: #6f6bd6;
+    --prism-2: #2c9c8f;
+    --prism-3: #c98a3d;
+    --radius: 3px;
+  }
+  * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  html, body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(ellipse at top, rgba(255,255,255,0.35), transparent 60%), var(--paper);
+    color: var(--ink);
+    font-family: 'Public Sans', sans-serif;
+  }
+  body::before{
+    content:""; position: fixed; inset: 0; pointer-events: none; opacity: 0.05; z-index: 0;
+    background-image: repeating-linear-gradient(0deg, var(--ink) 0px, transparent 1px, transparent 2px);
+  }
+
+  .sheet { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  .letterhead {
+    display: flex; align-items: center; gap: 16px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 6px;
+  }
+  .seal-wrap { flex: 0 0 auto; width: 62px; height: 62px; }
+  .seal-ring-text { font-family: 'IBM Plex Mono', monospace; font-size: 6.1px; letter-spacing: 1.5px; fill: var(--seal-gold); }
+  .letterhead-text { flex: 1; min-width: 0; }
+  .kicker {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 2.5px;
+    text-transform: uppercase; color: var(--civic-green); margin: 0 0 2px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: clamp(22px, 6vw, 30px);
+    line-height: 1.05; margin: 0; letter-spacing: -0.01em;
+  }
+  .subline { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
+
+  /* docket strip */
+  .docket {
+    margin-top: 22px; border: 1px solid var(--line); background: var(--paper-dim);
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .docket-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--ink-soft); }
+  .docket-value { font-family: 'Fraunces', serif; font-weight: 600; font-size: 17px; }
+
+  /* card grid */
+  .grid {
+    margin-top: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px;
+    perspective: 700px;
+  }
+  @media (max-width: 380px){ .grid { grid-template-columns: repeat(4, 1fr); gap: 6px; } }
+
+  .card { aspect-ratio: 0.72; position: relative; }
+  .card-btn {
+    all: unset; position: relative; display: block; width: 100%; height: 100%; cursor: pointer;
+  }
+  .card-btn:focus-visible .face-back,
+  .card-btn:focus-visible .face-front { outline: 2px solid var(--civic-green); outline-offset: 2px; }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.45s cubic-bezier(.2,.9,.25,1);
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: var(--radius); display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 6px;
+  }
+  .face-back {
+    background: var(--paper-dim);
+    border: 1.5px solid var(--shadow-line);
+  }
+  .face-back-mark {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1.5px; color: var(--ink-soft); opacity: 0.55;
+  }
+  .face-front {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    transform: rotateY(180deg);
+    flex-direction: column; gap: 3px;
+  }
+  .card.matched .face-front {
+    border-color: var(--civic-green);
+    box-shadow: 0 0 0 1.5px var(--civic-green);
+    background: linear-gradient(180deg, var(--paper), var(--paper-dim));
+  }
+  .card.mismatched .face-front {
+    border-color: var(--clerk-red);
+    box-shadow: 0 0 0 1.5px var(--clerk-red);
+  }
+  .kind-label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--seal-gold);
+  }
+  .county-name {
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 15px; line-height: 1.08; color: var(--ink);
+  }
+  .seat-name {
+    font-family: 'Fraunces', serif; font-weight: 600; font-size: 12.5px; line-height: 1.12; color: var(--ink);
+  }
+
+  .reveal-toast {
+    margin-top: 16px; min-height: 40px; text-align: center;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--ink-soft); line-height: 1.6; padding: 0 4px;
+  }
+  .reveal-toast .headline { display: block; font-weight: 600; color: var(--ink); }
+
+  /* win panel echoes the Trial's final-report stamp */
+  .win-panel { display: none; text-align: center; margin-top: 24px; }
+  .win-panel.show { display: block; }
+  #winBadge { width: 100px; height: 100px; margin: 0 auto; }
+  @keyframes stampIn {
+    0%   { transform: scale(2.4) rotate(-14deg); opacity: 0; }
+    60%  { transform: scale(0.94) rotate(-3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  }
+  .stamp-inner { animation: stampIn 0.5s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes prismSweep {
+    0% { stop-color: var(--prism-1); } 33% { stop-color: var(--prism-2); }
+    66% { stop-color: var(--prism-3); } 100% { stop-color: var(--prism-1); }
+  }
+  .prism-a { animation: prismSweep 6s linear infinite; }
+  .prism-b { animation: prismSweep 6s linear infinite; animation-delay: -3s; }
+  .win-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; margin: 10px 0 2px; }
+  .win-sub { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+
+  .ledger {
+    margin: 16px auto 0; max-width: 400px; text-align: left; border: 1px solid var(--line);
+  }
+  .ledger-title {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--ink-soft); padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--paper-dim);
+  }
+  .ledger-row {
+    display: flex; flex-direction: column; gap: 2px; padding: 9px 14px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; border-bottom: 1px solid var(--line); text-align: left;
+  }
+  .ledger-row:last-child { border-bottom: none; }
+  .ledger-row .pairing { color: var(--civic-green); font-weight: 600; }
+  .ledger-row .fact { color: var(--ink-soft); margin-top: 1px; }
+
+  #replayBtn {
+    margin-top: 18px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 11px 20px;
+    border-radius: var(--radius); cursor: pointer;
+  }
+  #replayBtn:hover { background: var(--civic-green); border-color: var(--civic-green); }
+  #replayBtn:focus-visible { outline: 2px solid var(--civic-green); outline-offset: 2px; }
+
+  .footer-strip {
+    margin-top: 28px; border-top: 1px solid var(--line); padding-top: 12px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--ink-soft); letter-spacing: 0.5px;
+    display: flex; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="letterhead">
+    <div class="seal-wrap" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="62" height="62">
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" class="prism-a" stop-color="#6f6bd6"/>
+            <stop offset="100%" class="prism-b" stop-color="#2c9c8f"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="30" fill="none" stroke="url(#ringGrad)" stroke-width="1.4" opacity="0.85"/>
+        <circle cx="32" cy="32" r="25" fill="none" stroke="#1c2b3a" stroke-width="1"/>
+        <path id="ringPath" d="M 32 32 m -20 0 a 20 20 0 1 1 40 0 a 20 20 0 1 1 -40 0" fill="none"/>
+        <text class="seal-ring-text"><textPath href="#ringPath" startOffset="2%">NEW JERSEY · FIELD IDENTIFICATION ·</textPath></text>
+        <polygon points="32,20 34.8,27.6 42.8,27.6 36.3,32.3 38.8,39.9 32,35.2 25.2,39.9 27.7,32.3 21.2,27.6 29.2,27.6" fill="#1c2b3a"/>
+      </svg>
+    </div>
+    <div class="letterhead-text">
+      <p class="kicker">Office of the County Clerk · Field Identification Unit</p>
+      <h1>County Seat Match</h1>
+      <p class="subline">Pair each county with the town where its government actually sits.</p>
+    </div>
+  </header>
+
+  <div class="docket">
+    <div>
+      <div class="docket-label">Moves logged</div>
+      <div class="docket-value" id="movesCount">0</div>
+    </div>
+    <div>
+      <div class="docket-label" style="text-align:right;">Matched</div>
+      <div class="docket-value" id="matchedCount">0 / 8</div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid" role="group" aria-label="County seat matching cards"></div>
+  <div class="reveal-toast" id="revealToast" aria-live="polite"></div>
+
+  <div class="win-panel" id="winPanel">
+    <svg id="winBadge" viewBox="0 0 120 120" aria-hidden="true">
+      <g class="stamp-inner">
+        <defs>
+          <linearGradient id="stampGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" class="prism-a" stop-color="#33533f"/>
+            <stop offset="100%" class="prism-b" stop-color="#a9812f"/>
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="url(#stampGrad)" stroke-width="3"/>
+        <circle cx="60" cy="60" r="44" fill="none" stroke="url(#stampGrad)" stroke-width="1.2"/>
+        <path id="winBadgeRing" d="M 60 60 m -34 0 a 34 34 0 1 1 68 0 a 34 34 0 1 1 -68 0" fill="none"/>
+        <text font-family="IBM Plex Mono, monospace" font-size="7.4" letter-spacing="2.2" fill="#33533f">
+          <textPath href="#winBadgeRing" startOffset="4%">RECORD CLOSED · ON FILE ·</textPath>
+        </text>
+        <text x="60" y="66" text-anchor="middle" font-family="Fraunces, serif" font-weight="700" font-size="18" fill="#1c2b3a">CLOSED</text>
+      </g>
+    </svg>
+    <div class="win-title">All Counties Matched</div>
+    <div class="win-sub" id="winSub">Solved in 0 moves.</div>
+    <div class="ledger" id="ledger"></div>
+    <button id="replayBtn" type="button">Shuffle &amp; reopen the docket</button>
+  </div>
+
+  <div class="footer-strip">
+    <span>Form GSG-CS-08M · Rev. 2026</span>
+    <span>Tap to flip · Enter/Space also works</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  // county, seat, one-line micro-reveal shown after a correct match.
+  // Subset of 8 by design carryover from the prior build — not the full 21.
+  const PAIRS = [
+    { county: 'Bergen',    seat: 'Hackensack',    fact: "Hackensack has been Bergen County's seat since the county was formed in 1683." },
+    { county: 'Essex',     seat: 'Newark',        fact: "Newark is both Essex County's seat and NJ's largest city." },
+    { county: 'Hudson',    seat: 'Jersey City',   fact: "Jersey City became Hudson County's seat in 1840, the year the county was created." },
+    { county: 'Union',     seat: 'Elizabeth',     fact: "Elizabeth predates the state itself — NJ's first English settlement, later Union County's seat." },
+    { county: 'Middlesex', seat: 'New Brunswick', fact: "New Brunswick has served as Middlesex County's seat since the 1780s." },
+    { county: 'Mercer',    seat: 'Trenton',       fact: "Trenton is both Mercer County's seat and the state capital." },
+    { county: 'Camden',    seat: 'Camden',        fact: "Camden City and Camden County share a name and a seat — not guaranteed elsewhere in NJ." },
+    { county: 'Atlantic',  seat: 'Mays Landing',  fact: "Atlantic City is the county's namesake, but Mays Landing — not AC — is the actual seat." }
+  ];
+
+  let cards = [];
+  let flipped = [];
+  let matchedCount = 0;
+  let moves = 0;
+  let lockBoard = false;
+
+  const gridEl = document.getElementById('grid');
+  const revealToast = document.getElementById('revealToast');
+  const movesCountEl = document.getElementById('movesCount');
+  const matchedCountEl = document.getElementById('matchedCount');
+  const winPanel = document.getElementById('winPanel');
+  const winSub = document.getElementById('winSub');
+  const ledgerEl = document.getElementById('ledger');
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function buildCards(){
+    let raw = [];
+    PAIRS.forEach((p, i) => {
+      raw.push({ pairId: i, type: 'county', label: p.county });
+      raw.push({ pairId: i, type: 'seat', label: p.seat });
+    });
+    cards = shuffle(raw).map((c, idx) => ({ ...c, cardId: idx, isFlipped: false, isMatched: false, isMismatched: false }));
+    flipped = [];
+    matchedCount = 0;
+    moves = 0;
+    lockBoard = false;
+    revealToast.innerHTML = '';
+  }
+
+  function render(){
+    gridEl.innerHTML = '';
+    cards.forEach(card => {
+      const el = document.createElement('div');
+      el.className = 'card' + (card.isFlipped ? ' flipped' : '') + (card.isMatched ? ' matched' : '') + (card.isMismatched ? ' mismatched' : '');
+
+      const btn = document.createElement('button');
+      btn.className = 'card-btn';
+      btn.type = 'button';
+      btn.disabled = card.isMatched || lockBoard;
+      const stateWord = card.isMatched ? 'matched' : (card.isFlipped ? 'revealed' : 'face down');
+      btn.setAttribute('aria-label',
+        card.isFlipped || card.isMatched
+          ? (card.type === 'county' ? 'County: ' : 'Seat: ') + card.label + ', ' + stateWord
+          : 'Case card, face down'
+      );
+
+      const inner = document.createElement('div');
+      inner.className = 'card-inner';
+
+      const back = document.createElement('div');
+      back.className = 'face face-back';
+      back.innerHTML = '<span class="face-back-mark">NJ</span>';
+
+      const front = document.createElement('div');
+      front.className = 'face face-front';
+      if (card.type === 'county') {
+        front.innerHTML = '<div class="kind-label">County</div><div class="county-name">' + card.label + '</div>';
+      } else {
+        front.innerHTML = '<div class="kind-label">Seat</div><div class="seat-name">' + card.label + '</div>';
+      }
+
+      inner.appendChild(back);
+      inner.appendChild(front);
+      btn.appendChild(inner);
+      el.appendChild(btn);
+
+      btn.addEventListener('click', () => handleClick(card.cardId));
+      gridEl.appendChild(el);
+    });
+    movesCountEl.textContent = moves;
+    matchedCountEl.textContent = matchedCount + ' / ' + PAIRS.length;
+  }
+
+  function handleClick(cardId){
+    const card = cards.find(c => c.cardId === cardId);
+    if(!card || card.isFlipped || card.isMatched || lockBoard) return;
+    if(flipped.length >= 2) return;
+
+    card.isFlipped = true;
+    flipped.push(card);
+    render();
+
+    if(flipped.length === 2){
+      moves++;
+      lockBoard = true;
+      const [a, b] = flipped;
+      if(a.pairId === b.pairId){
+        setTimeout(() => {
+          a.isMatched = true; b.isMatched = true;
+          matchedCount++;
+          flipped = [];
+          lockBoard = false;
+          revealToast.innerHTML = '<span class="headline">Record confirmed.</span> ' + PAIRS[a.pairId].fact;
+          render();
+          if(matchedCount === PAIRS.length){
+            winSub.textContent = 'Solved in ' + moves + ' move' + (moves === 1 ? '' : 's') + '.';
+            renderLedger();
+            winPanel.classList.add('show');
+          }
+        }, 500);
+      } else {
+        a.isMismatched = true; b.isMismatched = true;
+        render();
+        setTimeout(() => {
+          a.isFlipped = false; b.isFlipped = false;
+          a.isMismatched = false; b.isMismatched = false;
+          flipped = [];
+          lockBoard = false;
+          render();
+        }, 800);
+      }
+    }
+  }
+
+  function renderLedger(){
+    const rows = PAIRS.map(p =>
+      '<div class="ledger-row"><span class="pairing">' + p.county + ' County → ' + p.seat + '</span><span class="fact">' + p.fact + '</span></div>'
+    ).join('');
+    ledgerEl.innerHTML = '<div class="ledger-title">Confirmed pairings on file</div>' + rows;
+  }
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    winPanel.classList.remove('show');
+    buildCards();
+    render();
+  });
+
+  buildCards();
+  render();
+})();
+</script>
+</body>
+</html>
